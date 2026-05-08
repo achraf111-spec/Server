@@ -19,6 +19,8 @@ const parseHost = (value: string | undefined, fallback: string): string => {
 	return trimmed ? trimmed : fallback
 }
 
+const DEFAULT_GAMEPLAY_PORT = 8788
+
 const isLoopbackHost = (host: string): boolean =>
 	host === '127.0.0.1' || host === 'localhost' || host === '::1'
 
@@ -34,8 +36,13 @@ const isRailwayDeployment = (): boolean =>
 const railwayApplicationPort = parseOptionalPort(
 	process.env.RAILWAY_TCP_APPLICATION_PORT,
 )
+const explicitGameplayPort = parseOptionalPort(process.env.GAMEPLAY_PORT)
 const genericPort = parseOptionalPort(process.env.PORT)
-const PORT = railwayApplicationPort ?? genericPort ?? 8788
+const PORT =
+	explicitGameplayPort ??
+	railwayApplicationPort ??
+	(isRailwayDeployment() ? DEFAULT_GAMEPLAY_PORT : genericPort) ??
+	DEFAULT_GAMEPLAY_PORT
 const ADMIN_PORT = parsePort(process.env.ADMIN_PORT, 8789)
 const HOST = parseHost(
 	process.env.HOST,
@@ -60,12 +67,22 @@ const server = createServer(handleGameplaySocketConnection)
 server.listen(PORT, HOST, () => {
 	console.log(`Gameplay server listening on ${HOST}:${PORT}`)
 	if (
-		railwayApplicationPort &&
+		(explicitGameplayPort || railwayApplicationPort) &&
 		genericPort &&
-		railwayApplicationPort !== genericPort
+		PORT !== genericPort
 	) {
 		console.log(
-			`Railway TCP application port detected; using ${railwayApplicationPort} instead of generic PORT ${genericPort}.`,
+			`Gameplay TCP port detected; using ${PORT} instead of generic PORT ${genericPort}.`,
+		)
+	} else if (
+		isRailwayDeployment() &&
+		!explicitGameplayPort &&
+		!railwayApplicationPort &&
+		genericPort &&
+		PORT !== genericPort
+	) {
+		console.log(
+			`Railway TCP deployment detected; using default gameplay port ${PORT} instead of generic PORT ${genericPort}.`,
 		)
 	}
 	if (RAILWAY_TCP_PROXY_DOMAIN && RAILWAY_TCP_PROXY_PORT) {

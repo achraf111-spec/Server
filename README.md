@@ -36,6 +36,7 @@ npm run start
 
 Environment variables:
 - `PORT`: gameplay server port, default `8788`
+- `GAMEPLAY_PORT`: explicit gameplay TCP port override; useful when a host also sets a generic `PORT`
 - `HOST`: gameplay bind host, default `127.0.0.1` locally or `0.0.0.0` on Railway
 - `ADMIN_PORT`: optional admin server port, default `8789`
 - `ADMIN_PUBLIC_KEY_PATH`: optional path to `admin_public.pem`
@@ -44,7 +45,9 @@ For local Windows startup there is also a helper script at `../start_local_serve
 Use that helper, or set `PORT=12345` manually, when smoke testing against the default `multiplayer mod/config.lua`.
 
 Railway notes:
+- Railway TCP Proxy should target the gameplay application port. With this Dockerfile, use application port `8788` unless you intentionally set `GAMEPLAY_PORT` or Railway provides `RAILWAY_TCP_APPLICATION_PORT`.
 - When `RAILWAY_TCP_APPLICATION_PORT` is present, the server listens on that port automatically so it matches the TCP Proxy target port.
+- If Railway also sets a generic `PORT`, the server does not use that generic HTTP-style port for TCP gameplay unless no Railway deployment is detected.
 - When `RAILWAY_TCP_PROXY_DOMAIN` and `RAILWAY_TCP_PROXY_PORT` are present, the server logs the public TCP proxy endpoint on startup.
 - The server does not need its public Railway host or public Railway port hardcoded in source.
 
